@@ -28,6 +28,7 @@ const htmlCode = {
 		<div id="api-key-actions">
 			<button class="sidebar-input" id="api-key-save" type="button">Save</button>
 			<button class="sidebar-input" id="api-key-test" type="button">Test</button>
+			<button class="sidebar-input" id="api-key-clear" type="button">Clear</button>
 		</div>`,
 		clearStorage: '<button class="sidebar-input" id="clear-storage" style="margin-top: 5px; display: block">Refresh site data</button>'
 	},

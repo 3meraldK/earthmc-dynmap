@@ -8,6 +8,8 @@
 // @match        https://aurora.earthmc.net/*
 // @iconURL      https://raw.githubusercontent.com/3meraldK/earthmc-dynmap/main/src/assets/icon.png
 // @grant        GM.xmlHttpRequest
+// @grant        GM.getValue
+// @grant        GM.setValue
 // @connect      archive.org
 // @connect      earthmc.net
 // @connect      githubusercontent.com

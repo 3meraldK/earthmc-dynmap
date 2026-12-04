@@ -154,24 +154,35 @@ function addOptions(sidebar) {
 	apiKeyOption.style.display = 'unset'
 	apiKeyOption.insertAdjacentHTML('beforeend', htmlCode.options.label
 		.replace('{option}', 'api-key-input')
-		.replace('{optionName}', `<abbr title="Authentication key for the EarthMC API (Authorization: Bearer).">API key</abbr>`))
+		.replace('{optionName}', `<abbr title="Stored in isolated extension/userscript storage and sent as Authorization: Bearer.">API key</abbr>`))
 	apiKeyOption.insertAdjacentHTML('beforeend', htmlCode.options.apiKeyRow)
 	const apiKeyInput = apiKeyOption.querySelector('#api-key-input')
 	const apiKeyToggle = apiKeyOption.querySelector('#api-key-toggle')
 	const apiKeySave = apiKeyOption.querySelector('#api-key-save')
 	const apiKeyTest = apiKeyOption.querySelector('#api-key-test')
-	apiKeyInput.value = getApiKey()
+	const apiKeyClear = apiKeyOption.querySelector('#api-key-clear')
+	let hasKey = false
 
-	const saveApiKey = () => {
+	const updateApiKeyUI = (saved) => {
+		hasKey = saved
+		apiKeyInput.placeholder = saved ? 'Saved (enter to replace)' : 'Enter API key'
+		apiKeyClear.disabled = !saved
+	}
+	updateApiKeyUI(false)
+	hasStoredApiKey().then(updateApiKeyUI)
+
+	const saveApiKey = async () => {
 		const key = normalizeApiKey(apiKeyInput.value)
-		apiKeyInput.value = key
-		if (key) {
-			localStorage['emcdynmapplus-api-key'] = key
-			sendNotification('API key saved!', 1500)
-		} else {
-			localStorage.removeItem('emcdynmapplus-api-key')
-			sendNotification('API key cleared.', 1500)
+		if (!key) {
+			return sendNotification('Enter an API key, or click Clear to remove.', 2000)
 		}
+		const res = await setStoredApiKey(key)
+		apiKeyInput.value = ''
+		if (!res.ok) {
+			return sendNotification('Could not save API key.', 2500)
+		}
+		updateApiKeyUI(res.hasKey)
+		sendNotification('API key saved!', 1500)
 	}
 
 	apiKeyToggle.addEventListener('click', () => {
@@ -181,13 +192,19 @@ function addOptions(sidebar) {
 	apiKeyInput.addEventListener('keyup', event => {
 		if (event.key == 'Enter') saveApiKey()
 	})
+	apiKeyClear.addEventListener('click', async () => {
+		await setStoredApiKey('')
+		apiKeyInput.value = ''
+		updateApiKeyUI(false)
+		sendNotification('API key cleared.', 1500)
+	})
 	apiKeyTest.addEventListener('click', async () => {
 		const key = normalizeApiKey(apiKeyInput.value)
 		apiKeyTest.disabled = true
 		try {
-			const res = await fetchAPI('/authtest', null, key)
+			const res = await fetchAPI('/authtest', null, key || null)
 			if (res.ok) {
-				sendNotification(key ? 'API key is valid!' : 'Auth test succeeded (no key provided).', 2500)
+				sendNotification((key || hasKey) ? 'API key is valid!' : 'Auth test succeeded (no key provided).', 2500)
 			} else if (isAuthError(res)) {
 				sendNotification(`Authentication failed (${res.code}). Check your API key.`, 3000)
 			} else if (res.code) {

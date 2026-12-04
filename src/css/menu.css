@@ -60,8 +60,14 @@
 
 #api-key-actions {
     display: flex;
-    gap: 4px;
+    gap: 3px;
     margin-top: 3px;
+}
+
+#api-key-actions > button {
+    flex: 1;
+    min-width: 0;
+    padding: 1px 2px;
 }
 
 input[type="checkbox"], button {

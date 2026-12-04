@@ -11,7 +11,7 @@
 
 	"content_scripts": [
 		{
-			"js": ["version-helper.js"],
+			"js": ["version-helper.js", "api-bridge.js"],
 			"matches": ["https://earthmc.net/map*", "https://legacymap.earthmc.net/*", "https://aurora.earthmc.net/*"],
 			"run_at": "document_start"
 		},
@@ -27,9 +27,10 @@
     "host_permissions": [
 		"https://web.archive.org/*",
 		"https://legacymap.earthmc.net/*",
-		"https://earthmc.net/map*"
+		"https://earthmc.net/map*",
+		"https://api.earthmc.net/*"
 	],
-	"permissions": ["declarativeNetRequest"],
+	"permissions": ["declarativeNetRequest", "storage"],
 	"background": {
 		"service_worker": "cors-bypass.js"
 	}

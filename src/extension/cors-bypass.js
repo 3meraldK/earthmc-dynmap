@@ -38,6 +38,69 @@ async function update() {
     })
 }
 
+/* API key storage & isolated fetch */
+const API_BASE_URL = 'https://api.earthmc.net/v4'
+const API_KEY_STORAGE_KEY = 'emcdynmapplus-api-key'
+
+function normalizeApiKey(rawKey) {
+	return (typeof rawKey === 'string' ? rawKey : '').trim().replace(/^Bearer\s+/i, '').trim()
+}
+
+async function handleApiMessage(message) {
+	if (message.action === 'api-key-has') {
+		const stored = await chrome.storage.local.get(API_KEY_STORAGE_KEY)
+		return { hasKey: Boolean(normalizeApiKey(stored[API_KEY_STORAGE_KEY])) }
+	}
+
+	if (message.action === 'api-key-set') {
+		const key = normalizeApiKey(message.key)
+		if (key) {
+			await chrome.storage.local.set({ [API_KEY_STORAGE_KEY]: key })
+		} else {
+			await chrome.storage.local.remove(API_KEY_STORAGE_KEY)
+		}
+		return { ok: true, hasKey: Boolean(key) }
+	}
+
+	if (message.action === 'api-fetch') {
+		const endpoint = typeof message.endpoint === 'string' && message.endpoint.startsWith('/')
+			? message.endpoint
+			: null
+		if (!endpoint) return { ok: false, code: null, data: null }
+
+		const overrideKey = normalizeApiKey(message.apiKeyOverride)
+		let key = overrideKey
+		if (!key) {
+			const stored = await chrome.storage.local.get(API_KEY_STORAGE_KEY)
+			key = normalizeApiKey(stored[API_KEY_STORAGE_KEY])
+		}
+
+		const fetchOptions = {
+			method: message.options?.method ?? 'GET'
+		}
+		if (message.options?.body !== undefined) fetchOptions.body = message.options.body
+		const headers = { ...(message.options?.headers ?? {}) }
+		if (key) headers.Authorization = `Bearer ${key}`
+		if (Object.keys(headers).length > 0) fetchOptions.headers = headers
+
+		try {
+			const response = await fetch(API_BASE_URL + endpoint, fetchOptions)
+			let data = null
+			try { data = await response.json() } catch {}
+			return { ok: response.ok, code: response.status, data }
+		} catch {
+			return { ok: false, code: null, data: null }
+		}
+	}
+
+	return { ok: false, code: null, data: null }
+}
+
 /* Event listeners */
 chrome.tabs.onUpdated.addListener(async () => await update())
 chrome.tabs.onActivated.addListener(async () => await update())
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+	if (sender.id !== chrome.runtime.id || message?.channel !== 'emcdynmapplus') return false
+	handleApiMessage(message).then(sendResponse, () => sendResponse({ ok: false, code: null, data: null }))
+	return true
+})

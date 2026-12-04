@@ -26,7 +26,7 @@ const variables = await Bun.file('src/variables.js').text()
 writer.write(variables + '\n\n')
 
 // rest of code
-const excludeFiles = ['\\.css', 'cors-bypass', 'userscript', 'assets', 'icon',
+const excludeFiles = ['\\.css', 'api-bridge', 'cors-bypass', 'userscript', 'assets', 'icon',
     'manifest', 'version-helper', 'interceptor', 'variables']
 const regex = new RegExp(excludeFiles.join('|'))
 const code = (await readdir('src', {recursive: true}))
@@ -44,7 +44,7 @@ writer.write(await Bun.file('src/interceptor.js').text())
 writer.end()
 
 // save other files
-for (const name of ['cors-bypass.js', 'manifest.json', 'version-helper.js']) {
+for (const name of ['api-bridge.js', 'cors-bypass.js', 'manifest.json', 'version-helper.js']) {
     const file = Bun.file('src/extension/' + name)
     await Bun.write('dist/extension/' + name, file)
 }

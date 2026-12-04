@@ -98,20 +98,89 @@ async function fetchJSON(url, options = null) {
 }
 
 function normalizeApiKey(rawKey) {
-	return (rawKey ?? '').trim().replace(/^Bearer\s+/i, '').trim()
+	return (typeof rawKey === 'string' ? rawKey : '').trim().replace(/^Bearer\s+/i, '').trim()
 }
 
-function getApiKey() {
-	return normalizeApiKey(localStorage['emcdynmapplus-api-key'])
+function sendExtensionMessage(payload) {
+	return new Promise(resolve => {
+		const id = (typeof crypto !== 'undefined' && crypto.randomUUID)
+			? crypto.randomUUID()
+			: `${Date.now()}-${Math.random()}`
+		let settled = false
+		const timer = setTimeout(() => {
+			if (settled) return
+			settled = true
+			window.removeEventListener('message', onMessage)
+			resolve(null)
+		}, 15000)
+
+		function onMessage(event) {
+			if (event.source !== window) return
+			const msg = event.data
+			if (!msg || msg.channel !== 'emcdynmapplus' || msg.direction !== 'to-page' || msg.id !== id) return
+			if (settled) return
+			settled = true
+			clearTimeout(timer)
+			window.removeEventListener('message', onMessage)
+			resolve(msg.result ?? null)
+		}
+
+		window.addEventListener('message', onMessage)
+		window.postMessage(
+			{ channel: 'emcdynmapplus', direction: 'to-extension', id, ...payload },
+			location.origin
+		)
+	})
+}
+
+async function migrateLegacyApiKey() {
+	const legacyKey = normalizeApiKey(localStorage['emcdynmapplus-api-key'])
+	if (!legacyKey) return false
+	localStorage.removeItem('emcdynmapplus-api-key')
+	const res = await setStoredApiKey(legacyKey)
+	return res.hasKey
+}
+
+async function hasStoredApiKey() {
+	if (await migrateLegacyApiKey()) return true
+	if (isExtension) {
+		const res = await sendExtensionMessage({ action: 'api-key-has' })
+		return Boolean(res?.hasKey)
+	}
+	const key = await GM.getValue('emcdynmapplus-api-key', '')
+	return Boolean(normalizeApiKey(key))
+}
+
+async function setStoredApiKey(rawKey) {
+	const key = normalizeApiKey(rawKey)
+	localStorage.removeItem('emcdynmapplus-api-key')
+	if (isExtension) {
+		const res = await sendExtensionMessage({ action: 'api-key-set', key })
+		return { ok: Boolean(res?.ok), hasKey: Boolean(res?.hasKey ?? key) }
+	}
+	await GM.setValue('emcdynmapplus-api-key', key)
+	return { ok: true, hasKey: Boolean(key) }
 }
 
 async function fetchAPI(endpoint, options = null, apiKeyOverride = null) {
-	const apiKey = apiKeyOverride !== null ? normalizeApiKey(apiKeyOverride) : getApiKey()
+	await migrateLegacyApiKey()
+	const overrideKey = normalizeApiKey(apiKeyOverride)
+	if (isExtension) {
+		const res = await sendExtensionMessage({
+			action: 'api-fetch',
+			endpoint,
+			options,
+			apiKeyOverride: overrideKey || null
+		})
+		return res ?? { ok: false, code: null, data: null }
+	}
+
+	const key = overrideKey || normalizeApiKey(await GM.getValue('emcdynmapplus-api-key', ''))
 	const fetchOptions = options ? { ...options } : {}
-	if (apiKey) {
+	if (key) {
 		fetchOptions.headers = {
 			...(fetchOptions.headers ?? {}),
-			Authorization: `Bearer ${apiKey}`
+			Authorization: `Bearer ${key}`
 		}
 	}
 	return fetchJSON(apiURL + endpoint, Object.keys(fetchOptions).length ? fetchOptions : null)
