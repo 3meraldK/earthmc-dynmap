@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         EarthMC Dynmap+
-// @version      26.3.2
+// @version      26.3.3
 // @description  Enrich the EarthMC map exploration's experience
 // @author       3meraldK
 // @match        https://legacymap.earthmc.net/*
