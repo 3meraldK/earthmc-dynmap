@@ -125,8 +125,26 @@ function addOptions(sidebar) {
 		capitalStars: addOption(i++, 'toggle-capital-stars', 'Toggle capital stars', 'capital-stars'),
 	}
 
-	// Archive mode world
+	// Archive mode world and API key option
 	if (isNostra) {
+		const apiKey = addElement(optionsMenu, htmlCode.options.option, '.option', true)[i++]
+		apiKey.insertAdjacentHTML('beforeend', htmlCode.options.label
+			.replace('{option}', 'api-key')
+			.replace('{optionName}', `<abbr title="Your free EarthMC API key. Get one by typing '/api key create' in-game. ` +
+				`It's needed for player lookups, locators, and detailed town info. ` +
+				`It's sensitive, so don't share it with anyone else.">API key</abbr>`))
+		const apiKeyInput = addElement(apiKey, htmlCode.options.apiKey, '#api-key')
+		apiKeyInput.value = localStorage['emcdynmapplus-api-key'] ? localStorage['emcdynmapplus-api-key'] : ''
+		apiKeyInput.oninput = (event) => {
+			localStorage['emcdynmapplus-api-key'] = event.target.value
+			event.target.style.transition = 'unset'
+			event.target.style.background = '#00ff0088'
+			setTimeout(() => {
+				event.target.style.transition = 'background 1s'
+				event.target.style.background = 'unset'
+			})
+		}
+
 		const archiveModeWorld = addElement(optionsMenu, htmlCode.options.option, '.option', true)[i++]
 		archiveModeWorld.insertAdjacentHTML('beforeend', htmlCode.options.label
 			.replace('{option}', 'archive-mode-world')
