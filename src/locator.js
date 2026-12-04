@@ -54,7 +54,10 @@ async function getTownSpawn(searchedTownName) {
 
 	// api call
 	const query = { query: [searchedTownName], template: { coordinates: true } }
-	const data = await fetchJSON(apiURL + '/towns', {method: 'POST', body: JSON.stringify(query)})
+	const data = await fetchJSON(apiURL + '/towns', {method: 'POST', body: JSON.stringify(query),
+		headers: {'Authorization': 'Bearer ' + localStorage['emcdynmapplus-api-key']}
+	})
+	if (data.code == 401) return 401
 	if (data.code == 404) return false
 	if (!data.ok) return null
 	try { return { x: Math.round(data.data[0].coordinates.spawn.x), z: Math.round(data.data[0].coordinates.spawn.z) } }
@@ -68,6 +71,8 @@ async function locateTown(town) {
 	const coords = await getTownSpawn(town)
 	if (coords == false) return sendMessage('Searched town has not been found.')
 	if (coords == null) return sendMessage('Service is currently unavailable, please try later.')
+	if (coords == 401) return sendMessage('You must insert your free EarthMC API key for locators to work. ' +
+		'Go to "Options", look for "API key" setting and hover over the label for more. <b>Make sure it is correct: try repasting.</b>')
 	const world = isMoon() ? 'earthmc_moon' : 'minecraft_overworld'
 	location.search = `zoom=4&x=${coords.x}&z=${coords.z}&world=${world}`
 
@@ -129,7 +134,11 @@ async function locateNation(nation) {
 
 	// api call
 	const query = { query: [nation], template: { capital: true } }
-	const data = await fetchJSON(apiURL + '/nations', {method: 'POST', body: JSON.stringify(query)})
+	const data = await fetchJSON(apiURL + '/nations', {method: 'POST', body: JSON.stringify(query),
+		headers: {'Authorization': 'Bearer ' + localStorage['emcdynmapplus-api-key']}
+	})
+	if (data.code == 401) return sendMessage('You must insert your free EarthMC API key for locators to work. ' +
+		'Go to "Options", look for "API key" setting and hover over the label for more. <b>Make sure it is correct: try repasting.</b>')
 	if (!data.data || data.code == 404) return sendMessage('Searched nation has not been found.')
 	if (!data.ok) return sendMessage('Service is currently unavailable, please try later.')
 
@@ -216,11 +225,19 @@ async function locateResident(resident) {
 	// api call
 	try {
 
-		let allReq = await fetchJSON(apiURL + '/players')
+		let allReq = await fetchJSON(apiURL + '/players', {
+			headers: {'Authorization': 'Bearer ' + localStorage['emcdynmapplus-api-key']}
+		})
+		if (allReq.code == 401) return sendMessage('You must insert your free EarthMC API key for locators to work. ' +
+			'Go to "Options", look for "API key" setting and hover over the label for more. <b>Make sure it is correct: try repasting.</b>')
 		if (!allReq.ok) {
 			return sendMessage('Info can not be retrieved right now, try later.')
 		}
-		let req = await fetchJSON(apiURL + '/players', {method: 'POST', body: JSON.stringify({query: [resident], template: { town: true, status: true }})})
+
+		let req = await fetchJSON(apiURL + '/players', {method: 'POST',
+			body: JSON.stringify({query: [resident], template: { town: true, status: true }}),
+			headers: {'Authorization': 'Bearer ' + localStorage['emcdynmapplus-api-key']}
+		})
 		let exists = allReq.data.map(it => it.name.toLowerCase()).includes(resident.toLowerCase())
 		if (!exists && !req.ok) {
 			return sendMessage('This player does not exist.')
