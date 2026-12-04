@@ -4,12 +4,20 @@ async function lookupPlayer(player, showOnlineStatus = true) {
 	if (document.querySelector('#player-lookup-loading') != null) document.querySelector('#player-lookup-loading').remove()
 	const loading = addElement(document.querySelector('.leaflet-top.leaflet-left'), htmlCode.playerLookupLoading, '#player-lookup-loading')
 
-	let allReq = await fetchJSON(apiURL + '/players')
+	let allReq = await fetchAPI('/players')
+	if (isAuthError(allReq)) {
+		loading.remove()
+		return sendAuthError()
+	}
     if (!allReq.ok) {
 		loading.remove()
 		return sendMessage('Info can not be retrieved right now, try later.')
 	}
-    let req = await fetchJSON(apiURL + '/players', {method: 'POST', body: JSON.stringify({query: [player]})})
+    let req = await fetchAPI('/players', {method: 'POST', body: JSON.stringify({query: [player]})})
+	if (isAuthError(req)) {
+		loading.remove()
+		return sendAuthError()
+	}
     let exists = allReq.data.map(it => it.name).includes(player)
     if (!exists && !req.ok) {
 		loading.remove()

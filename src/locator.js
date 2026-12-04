@@ -54,7 +54,8 @@ async function getTownSpawn(searchedTownName) {
 
 	// api call
 	const query = { query: [searchedTownName], template: { coordinates: true } }
-	const data = await fetchJSON(apiURL + '/towns', {method: 'POST', body: JSON.stringify(query)})
+	const data = await fetchAPI('/towns', {method: 'POST', body: JSON.stringify(query)})
+	if (isAuthError(data)) return 'auth_error'
 	if (data.code == 404) return false
 	if (!data.ok) return null
 	try { return { x: Math.round(data.data[0].coordinates.spawn.x), z: Math.round(data.data[0].coordinates.spawn.z) } }
@@ -66,6 +67,7 @@ async function locateTown(town) {
 	if (town == '') return
 
 	const coords = await getTownSpawn(town)
+	if (coords == 'auth_error') return sendAuthError()
 	if (coords == false) return sendMessage('Searched town has not been found.')
 	if (coords == null) return sendMessage('Service is currently unavailable, please try later.')
 	const world = isMoon() ? 'earthmc_moon' : 'minecraft_overworld'
@@ -129,14 +131,17 @@ async function locateNation(nation) {
 
 	// api call
 	const query = { query: [nation], template: { capital: true } }
-	const data = await fetchJSON(apiURL + '/nations', {method: 'POST', body: JSON.stringify(query)})
-	if (!data.data || data.code == 404) return sendMessage('Searched nation has not been found.')
+	const data = await fetchAPI('/nations', {method: 'POST', body: JSON.stringify(query)})
+	if (isAuthError(data)) return sendAuthError()
+	if (data.code == 404) return sendMessage('Searched nation has not been found.')
 	if (!data.ok) return sendMessage('Service is currently unavailable, please try later.')
+	if (!data.data) return sendMessage('Searched nation has not been found.')
 
 	let capital
 	try { capital = data.data[0].capital.name.toLowerCase() }
 	catch { return sendMessage('Searched nation has not been found.') }
 	const coords = await getTownSpawn(capital)
+	if (coords == 'auth_error') return sendAuthError()
 	if (coords == false) return sendMessage('Unexpected error occurred while searching for nation, please try later.')
 	if (coords == null) return sendMessage('Service is currently unavailable, please try later.')
 	location.search = `zoom=4&x=${coords.x}&z=${coords.z}`
@@ -216,11 +221,13 @@ async function locateResident(resident) {
 	// api call
 	try {
 
-		let allReq = await fetchJSON(apiURL + '/players')
+		let allReq = await fetchAPI('/players')
+		if (isAuthError(allReq)) return sendAuthError()
 		if (!allReq.ok) {
 			return sendMessage('Info can not be retrieved right now, try later.')
 		}
-		let req = await fetchJSON(apiURL + '/players', {method: 'POST', body: JSON.stringify({query: [resident], template: { town: true, status: true }})})
+		let req = await fetchAPI('/players', {method: 'POST', body: JSON.stringify({query: [resident], template: { town: true, status: true }})})
+		if (isAuthError(req)) return sendAuthError()
 		let exists = allReq.data.map(it => it.name.toLowerCase()).includes(resident.toLowerCase())
 		if (!exists && !req.ok) {
 			return sendMessage('This player does not exist.')
@@ -238,6 +245,7 @@ async function locateResident(resident) {
 			return sendMessage('This player is townless.')
 		}
 		const coords = await getTownSpawn(town.toLowerCase())
+		if (coords == 'auth_error') return sendAuthError()
 		if (coords == false) return sendMessage('Unexpected error occurred while searching for resident, please try later.')
 		if (coords == null) return sendMessage('Service is currently unavailable, please try later.')
 		location.search = `zoom=4&x=${coords.x}&z=${coords.z}`

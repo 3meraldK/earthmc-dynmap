@@ -77,6 +77,7 @@ async function corsFetch(url, options = null) {
         method: options?.method ?? 'GET',
         data: options?.body ?? undefined
     }
+    if (options?.headers) json.headers = options.headers
     let test = await GM.xmlHttpRequest(json)
     return test
 }
@@ -94,6 +95,34 @@ async function fetchJSON(url, options = null) {
 	} catch {
 		return {ok: false, code: null, data: null}
 	}
+}
+
+function normalizeApiKey(rawKey) {
+	return (rawKey ?? '').trim().replace(/^Bearer\s+/i, '').trim()
+}
+
+function getApiKey() {
+	return normalizeApiKey(localStorage['emcdynmapplus-api-key'])
+}
+
+async function fetchAPI(endpoint, options = null, apiKeyOverride = null) {
+	const apiKey = apiKeyOverride !== null ? normalizeApiKey(apiKeyOverride) : getApiKey()
+	const fetchOptions = options ? { ...options } : {}
+	if (apiKey) {
+		fetchOptions.headers = {
+			...(fetchOptions.headers ?? {}),
+			Authorization: `Bearer ${apiKey}`
+		}
+	}
+	return fetchJSON(apiURL + endpoint, Object.keys(fetchOptions).length ? fetchOptions : null)
+}
+
+function isAuthError(response) {
+	return response?.code == 401 || response?.code == 403
+}
+
+function sendAuthError() {
+	sendMessage('Invalid or missing API key. Please enter a valid API key in Options.')
 }
 
 function sendNotification(message, timeout) {

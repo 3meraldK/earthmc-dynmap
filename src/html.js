@@ -21,6 +21,14 @@ const htmlCode = {
 		label: '<label for="{option}">{optionName}</label>',
 		checkbox: '<input id="{option}" type="checkbox" name="{option}">',
 		archiveWorldMode: `<select id="archive-mode-world"><option value="" selected disabled hidden>{current}</option></select>`,
+		apiKeyRow: `<div id="api-key-row">
+			<input class="sidebar-input" id="api-key-input" type="password" placeholder="Enter API key" autocomplete="off">
+			<button class="sidebar-input" id="api-key-toggle" type="button" title="Show/hide API key">👁</button>
+		</div>
+		<div id="api-key-actions">
+			<button class="sidebar-input" id="api-key-save" type="button">Save</button>
+			<button class="sidebar-input" id="api-key-test" type="button">Test</button>
+		</div>`,
 		clearStorage: '<button class="sidebar-input" id="clear-storage" style="margin-top: 5px; display: block">Refresh site data</button>'
 	},
 	sidebar: '<div class="leaflet-control-layers leaflet-control" id="emcdynmapplus-sidebar"></div>',

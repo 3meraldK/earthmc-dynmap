@@ -149,6 +149,57 @@ function addOptions(sidebar) {
 	checkbox.cacheArchives?.addEventListener('change', event => toggleCacheArchives(event.target.checked))
 	checkbox.capitalStars.addEventListener('change', event => toggleCapitalStars(event.target.checked))
 
+	// API key
+	const apiKeyOption = addElement(optionsMenu, htmlCode.options.option, '.option', true)[i++]
+	apiKeyOption.style.display = 'unset'
+	apiKeyOption.insertAdjacentHTML('beforeend', htmlCode.options.label
+		.replace('{option}', 'api-key-input')
+		.replace('{optionName}', `<abbr title="Authentication key for the EarthMC API (Authorization: Bearer).">API key</abbr>`))
+	apiKeyOption.insertAdjacentHTML('beforeend', htmlCode.options.apiKeyRow)
+	const apiKeyInput = apiKeyOption.querySelector('#api-key-input')
+	const apiKeyToggle = apiKeyOption.querySelector('#api-key-toggle')
+	const apiKeySave = apiKeyOption.querySelector('#api-key-save')
+	const apiKeyTest = apiKeyOption.querySelector('#api-key-test')
+	apiKeyInput.value = getApiKey()
+
+	const saveApiKey = () => {
+		const key = normalizeApiKey(apiKeyInput.value)
+		apiKeyInput.value = key
+		if (key) {
+			localStorage['emcdynmapplus-api-key'] = key
+			sendNotification('API key saved!', 1500)
+		} else {
+			localStorage.removeItem('emcdynmapplus-api-key')
+			sendNotification('API key cleared.', 1500)
+		}
+	}
+
+	apiKeyToggle.addEventListener('click', () => {
+		apiKeyInput.type = apiKeyInput.type == 'password' ? 'text' : 'password'
+	})
+	apiKeySave.addEventListener('click', saveApiKey)
+	apiKeyInput.addEventListener('keyup', event => {
+		if (event.key == 'Enter') saveApiKey()
+	})
+	apiKeyTest.addEventListener('click', async () => {
+		const key = normalizeApiKey(apiKeyInput.value)
+		apiKeyTest.disabled = true
+		try {
+			const res = await fetchAPI('/authtest', null, key)
+			if (res.ok) {
+				sendNotification(key ? 'API key is valid!' : 'Auth test succeeded (no key provided).', 2500)
+			} else if (isAuthError(res)) {
+				sendNotification(`Authentication failed (${res.code}). Check your API key.`, 3000)
+			} else if (res.code) {
+				sendNotification(`Auth test failed (HTTP ${res.code}).`, 3000)
+			} else {
+				sendNotification('Could not reach EarthMC API.', 3000)
+			}
+		} finally {
+			apiKeyTest.disabled = false
+		}
+	})
+
 	// Clear local storage & OPFS
 	const clearStorage = addElement(optionsMenu, htmlCode.options.option, '.option', true)[i++]
 	clearStorage.style.display = 'unset'
