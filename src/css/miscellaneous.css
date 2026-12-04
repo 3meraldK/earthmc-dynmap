@@ -52,3 +52,7 @@
 #legacy-redirect:hover {
     background: #4b7ccb;
 }
+
+abbr {
+    cursor: help;
+}
