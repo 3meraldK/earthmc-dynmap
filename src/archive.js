@@ -24,6 +24,7 @@ function hookLeaflet() {
         ]).addTo(squaremap)
         waitForHTMLelement('.leaflet-image-layer').then((element) => {
             element.style.filter = isDarkened ? 'brightness(50%)' : ''
+            element.style.imageRendering = 'pixelated'
         })
 		document.querySelector('.leaflet-tile-pane').remove()
         return squaremap
