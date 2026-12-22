@@ -1,12 +1,13 @@
-let url, bounds
+let url = 'https://raw.githubusercontent.com/3meraldK/earthmc-dynmap/refs/heads/main/src/assets/basemap-'
+let bounds
 const SCALE = 0.03125 // Number from L.map.options.scale
 const isDarkened = localStorage['emcdynmapplus-darkened'] == 'true'
 
 if (server == 'nova' || server == 'aurora') {
-	url = 'https://raw.githubusercontent.com/3meraldK/earthmc-dynmap/refs/heads/main/src/assets/basemap-aurora.png'
+	url += 'aurora.webp'
 	bounds = {down: -16508, left: -33280, up: 16640, right: 33080}
 } else if (server == 'classic') {
-	url = 'https://raw.githubusercontent.com/3meraldK/earthmc-dynmap/refs/heads/main/src/assets/basemap-classic.png'
+	url += 'classic.webp'
 	bounds = {down: 1023, left: -1535, up: -14335, right: 19455}
 }
 
